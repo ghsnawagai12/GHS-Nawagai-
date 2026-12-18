@@ -1,0 +1,1358 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GHS Nawagai, Buner — Result Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .navy-bg { background-color: #1B365D; }
+    .navy-text { color: #1B365D; }
+    .dmc-page { page-break-after: always; break-after: page; }
+    .dmc-page:last-child { page-break-after: auto; break-after: auto; }
+    .tt-page-break { page-break-after: always; break-after: page; }
+    .tt-page-break:last-child { page-break-after: auto; break-after: auto; }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .print-card { box-shadow: none !important; border: none !important; padding: 0 !important; }
+      #admin-view > div:not(#apanel-dmc) { display: none !important; }
+      #apanel-dmc { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .dmc-page { page-break-after: always !important; break-after: page; margin: 0 !important; border: 1px solid #cbd5e1 !important; }
+      .dmc-page:last-child { page-break-after: auto !important; break-after: auto; }
+      body.print-teacher-award #admin-view, body.print-teacher-award #login-view { display: none !important; }
+      body.print-teacher-award #teacher-view { display: block !important; }
+      body.print-admin-dmc #teacher-view, body.print-admin-dmc #login-view { display: none !important; }
+      body.print-admin-dmc #admin-view { display: block !important; }
+      body.print-admin-dmc #admin-view > div:not(#apanel-dmc) { display: none !important; }
+      body.print-admin-dmc #apanel-dmc { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      body.print-admin-timetable #teacher-view, body.print-admin-timetable #login-view { display: none !important; }
+      body.print-admin-timetable #admin-view { display: block !important; }
+      body.print-admin-timetable #admin-view > div:not(#apanel-timetable) { display: none !important; }
+      body.print-admin-timetable #apanel-timetable { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      body.print-admin-timetable #tt-assign-form, body.print-admin-timetable #tt-controls { display: none !important; }
+      .tt-page-break { page-break-after: always !important; break-after: page; }
+      .tt-page-break:last-child { page-break-after: auto !important; break-after: auto; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="navy-bg text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight">GOVERNMENT HIGH SCHOOL NAWAGAI, BUNER</h1>
+        <p id="header-subtitle" class="text-[11px] sm:text-xs text-blue-200">Online Result &amp; Marks Entry Portal — Session 2026</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1">
+          <label for="global-session-select" class="text-[11px] font-bold text-blue-100 uppercase">Session:</label>
+          <select id="global-session-select" onchange="switchSession(this.value)" class="bg-transparent text-white text-xs font-extrabold focus:outline-none cursor-pointer"></select>
+        </div>
+        <button type="button" onclick="openAddSessionPrompt()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition">
+          + New Session
+        </button>
+        <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-semibold border border-emerald-400/30">
+          ● Saved Per Session
+        </span>
+        <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-100 text-xs font-semibold border border-amber-300/30">
+          ○ Local Only (Add Config)
+        </span>
+        <button type="button" onclick="openCloudConfigModal()" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">
+          Cloud Setup
+        </button>
+        <button id="logout-btn" onclick="logout()" class="hidden px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
+
+  <!-- Cloud Config Modal -->
+  <div id="cloud-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold navy-text">Enable Live Online Sync (Up to 30 Teachers)</h3>
+          <p class="text-xs text-slate-500">Paste your Firebase Web Config JSON to sync all sessions, teachers &amp; marks in real time.</p>
+        </div>
+        <button type="button" onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <textarea id="cloud-config-input" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="clearCloudConfig()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Disable Cloud</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeCloudConfigModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="button" onclick="saveAndConnectCloud()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Connect &amp; Sync Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- LOGIN VIEW -->
+    <section id="login-view" class="max-w-md mx-auto mt-4 sm:mt-8">
+      <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div class="navy-bg text-white px-6 py-5 text-center">
+          <p class="text-xs uppercase tracking-widest text-blue-200 font-semibold">GHS Nawagai, Tehsil Mandanr</p>
+          <h2 class="text-xl font-extrabold mt-1">Portal Login (<span id="login-session-label">2026</span>)</h2>
+        </div>
+
+        <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+          <button type="button" id="role-btn-teacher" onclick="switchLoginRole('teacher')" class="py-3 text-sm font-bold navy-text border-b-2 border-[#1B365D] bg-white">
+            Teacher Login
+          </button>
+          <button type="button" id="role-btn-admin" onclick="switchLoginRole('admin')" class="py-3 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700">
+            Admin (Headmaster)
+          </button>
+        </div>
+
+        <div class="p-6">
+          <form id="teacher-login-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Select Your Name (Teacher)</label>
+              <select id="login-teacher-select" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#1B365D]">
+                <option value="">-- Select Teacher --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Teacher Password</label>
+              <input id="login-teacher-pass" type="password" placeholder="Enter your assigned password" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B365D]" />
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-xl navy-bg text-white font-bold shadow-md hover:opacity-95 transition">
+              Login to My Assigned Subjects
+            </button>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+              <strong class="block mb-0.5">Teacher Accounts (30 Slots):</strong>
+              30 teacher accounts are pre-configured (default password: <b>teacher123</b>). Admin can rename any teacher &amp; set custom passwords.
+            </div>
+          </form>
+
+          <form id="admin-login-form" class="hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Admin / Headmaster Password</label>
+              <input id="login-admin-pass" type="password" placeholder="Enter Admin Password" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B365D]" />
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-xl navy-bg text-white font-bold shadow-md hover:opacity-95 transition">
+              Login as Headmaster
+            </button>
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
+              Admin password: <b>Shahid1155</b> — Switch sessions anytime from the top bar.
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEACHER PORTAL -->
+    <section id="teacher-view" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Logged in as Teacher:</span>
+          <span id="t-logged-name" class="text-sm font-extrabold navy-text ml-1">-</span>
+          <span id="t-session-tag" class="ml-2 px-2 py-0.5 rounded-full bg-blue-50 text-[#1B365D] text-xs font-bold">Session 2026</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="text-xs font-bold uppercase text-slate-500">My Subject:</label>
+          <select id="t-assigned-select" onchange="onTeacherSwitchAssigned()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:ring-2 focus:ring-[#1B365D]"></select>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 print-card">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="t-subject-title" class="text-lg font-extrabold navy-text">Class — Subject</h2>
+            <span id="t-completion-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Draft / Partial Entry</span>
+          </div>
+          <p id="t-subject-meta" class="text-xs text-slate-500 mt-0.5">Max Marks: - | Weightage: 45% S1 + 55% S2 | Passing: 33%</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button type="button" onclick="saveTeacherMarks()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+            Save Marks
+          </button>
+          <button type="button" onclick="saveAwardListPDF()" class="px-4 py-2 rounded-xl navy-bg text-white text-xs sm:text-sm font-bold shadow-sm">
+            Save Award List as PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="flex gap-2 no-print">
+        <button type="button" id="t-tab-marks" onclick="switchTeacherTab('marks')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold navy-bg text-white">
+          Marks Entry &amp; Award List
+        </button>
+        <button type="button" onclick="switchTeacherTab('timetable')" id="t-tab-timetable" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700">
+          My Timetable (6th–10th)
+        </button>
+      </div>
+
+      <div id="t-panel-marks" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-3 text-left">Roll #</th>
+                <th class="px-3 py-3 text-left">Student Name</th>
+                <th class="px-3 py-3 text-left">Father Name</th>
+                <th class="px-3 py-3 text-center">Max</th>
+                <th class="px-3 py-3 text-center">S1 Obt</th>
+                <th class="px-3 py-3 text-center">S2 Obt</th>
+                <th class="px-3 py-3 text-center">S1 Wt (45%)</th>
+                <th class="px-3 py-3 text-center">S2 Wt (55%)</th>
+                <th class="px-3 py-3 text-center">Total</th>
+                <th class="px-3 py-3 text-center">%</th>
+                <th class="px-3 py-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="t-marks-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="p-4 border-t border-slate-200 flex justify-between text-xs font-semibold text-slate-600">
+          <span>Teacher Signature: ______________________</span>
+          <span>Headmaster Signature: ______________________</span>
+        </div>
+      </div>
+
+      <div id="t-panel-timetable" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h3 class="text-base font-extrabold navy-text">My Assigned Timetable (Classes 6th–10th)</h3>
+            <p class="text-xs text-slate-500">Note: Class 5th has exam/result only and no timetable.</p>
+          </div>
+          <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl navy-bg text-white text-xs font-bold no-print">
+            Print My Timetable
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse border border-slate-200">
+            <thead id="t-timetable-thead" class="bg-slate-100 text-slate-700 uppercase"></thead>
+            <tbody id="t-timetable-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN PORTAL -->
+    <section id="admin-view" class="hidden space-y-4">
+      <div id="admin-enrollment-summary" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5 no-print"></div>
+
+      <div class="flex gap-2 overflow-x-auto pb-1 no-print">
+        <button type="button" onclick="switchAdminTab('matrix')" id="atab-matrix" class="px-4 py-2 rounded-xl text-sm font-bold navy-bg text-white whitespace-nowrap">Live Compilation Matrix</button>
+        <button type="button" onclick="switchAdminTab('teachers')" id="atab-teachers" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 whitespace-nowrap">Manage Teachers &amp; Subjects</button>
+        <button type="button" onclick="switchAdminTab('subjects')" id="atab-subjects" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 whitespace-nowrap">Class Subjects</button>
+        <button type="button" onclick="switchAdminTab('timetable')" id="atab-timetable" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 whitespace-nowrap">Timetable (6th–10th)</button>
+        <button type="button" onclick="switchAdminTab('settings')" id="atab-settings" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 whitespace-nowrap">Passing % &amp; Weightage</button>
+        <button type="button" onclick="switchAdminTab('dmc')" id="atab-dmc" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 whitespace-nowrap">Student DMC Preview</button>
+        <button type="button" onclick="switchAdminTab('import')" id="atab-import" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 whitespace-nowrap">Import Students (CSV)</button>
+      </div>
+
+      <!-- TAB 1: Matrix -->
+      <div id="apanel-matrix" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs font-bold uppercase text-slate-600">Select Class:</label>
+            <select id="admin-class-select" onchange="renderAdminMatrix()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+            <div class="inline-flex rounded-xl border border-slate-300 overflow-hidden bg-slate-50">
+              <button type="button" id="matrix-mode-subjects" onclick="setAdminMatrixMode('subjects')" class="px-3 py-2 text-xs font-bold navy-bg text-white">All Subjects (S1/S2/Total)</button>
+              <button type="button" id="matrix-mode-summary" onclick="setAdminMatrixMode('summary')" class="px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Summary Only</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveAdminMatrixMarks()" class="px-4 py-2 rounded-xl navy-bg text-white text-xs sm:text-sm font-bold shadow-sm">Save Admin Edits</button>
+            <button type="button" onclick="exportClassCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm">Export Class Result (CSV/Excel)</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead id="admin-matrix-thead" class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200"></thead>
+            <tbody id="admin-matrix-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: Teachers -->
+      <div id="apanel-teachers" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-6">
+        <div class="border-b border-slate-200 pb-3">
+          <h3 class="font-bold navy-text text-lg">Add / Manage Teachers (Up to 30 Slots) — Session <span class="sess-lbl">2026</span></h3>
+          <p class="text-xs text-slate-500 mt-0.5">Teachers and subject allocations are stored per session and synced online.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Teacher Name</label>
+            <input id="new-t-name" type="text" placeholder="e.g. Muhammad Ali SST" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Unique Password</label>
+            <input id="new-t-pass" type="text" placeholder="e.g. ali2026" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="addNewTeacher()" class="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">+ Save Teacher &amp; Allocations</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Select Subjects to Allocate</label>
+          <div id="new-t-subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+        <div class="border-t border-slate-200 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 class="font-bold navy-text text-sm">Registered Teachers &amp; Subject Submission Status</h4>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Submitted Result</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Pending</span>
+            </div>
+          </div>
+          <div id="admin-teachers-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Class Subjects -->
+      <div id="apanel-subjects" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div>
+            <h3 class="font-bold navy-text text-lg">Add / Remove Class Subjects (Session <span class="sess-lbl">2026</span>)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Configure subjects for Classes 5th to 10th in this session.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold uppercase text-slate-600">Class:</label>
+            <select id="subj-class-select" onchange="renderAdminSubjects()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <input id="new-subj-name" type="text" placeholder="Subject Name (e.g. Nazra / ICT)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+          <input id="new-subj-max" type="number" min="10" max="200" value="50" placeholder="Max Marks" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+          <button type="button" onclick="addClassSubject()" class="py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">+ Add Subject to Class</button>
+        </div>
+        <div id="admin-subjects-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- TAB 4: Timetable (6th-10th only) -->
+      <div id="apanel-timetable" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div>
+            <h3 class="font-bold navy-text text-lg">School Timetable Manager — Classes 6th to 10th (Session <span class="sess-lbl">2026</span>)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Class 5th has exam/result only and is excluded from the timetable.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" onclick="autoGenerateTimetable()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Auto-Fill from Allocations</button>
+            <button type="button" onclick="printTimetablePDF()" class="px-3.5 py-2 rounded-xl navy-bg text-white text-xs font-bold">Save Timetable as PDF</button>
+          </div>
+        </div>
+
+        <div id="tt-controls" class="flex flex-wrap items-center gap-2 no-print">
+          <button type="button" id="tt-mode-class" onclick="setTimetableMode('class')" class="px-3.5 py-2 rounded-xl text-xs font-bold navy-bg text-white">Class-wise Timetable</button>
+          <button type="button" id="tt-mode-teacher" onclick="setTimetableMode('teacher')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Teacher-wise Timetable</button>
+          <button type="button" id="tt-mode-master" onclick="setTimetableMode('master')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Master Timetable</button>
+          <select id="tt-class-select" onchange="renderTimetableView()" class="ml-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+            <option value="6th">Class 6th</option>
+            <option value="7th">Class 7th</option>
+            <option value="8th">Class 8th</option>
+            <option value="9th">Class 9th</option>
+            <option value="10th">Class 10th</option>
+          </select>
+          <select id="tt-teacher-select" onchange="renderTimetableView()" class="hidden px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold"></select>
+        </div>
+
+        <div id="tt-assign-form" class="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 no-print">
+          <select id="tt-day" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option>
+          </select>
+          <select id="tt-period" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+            <option value="1">Period 1</option><option value="2">Period 2</option><option value="3">Period 3</option>
+            <option value="4">Period 4</option><option value="5">Period 5</option><option value="6">Period 6</option>
+            <option value="7">Period 7</option><option value="8">Period 8</option>
+          </select>
+          <select id="tt-assign-class" onchange="populateTTAssignSubjects()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+            <option value="6th">Class 6th</option>
+            <option value="7th">Class 7th</option>
+            <option value="8th">Class 8th</option>
+            <option value="9th">Class 9th</option>
+            <option value="10th">Class 10th</option>
+          </select>
+          <select id="tt-assign-subject" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white"></select>
+          <button type="button" onclick="assignTimetableSlot()" class="py-2 px-4 rounded-lg navy-bg text-white text-xs font-bold">Assign Period</button>
+        </div>
+
+        <div id="tt-schedule-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold uppercase text-slate-700">Daily Bell / Time Schedule</h4>
+            <div class="flex items-center gap-2">
+              <label for="tt-break-after" class="text-xs font-bold text-slate-600">Break After:</label>
+              <select id="tt-break-after" onchange="updateBreakPosition()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                <option value="5">5th Period</option>
+                <option value="6">6th Period</option>
+              </select>
+              <button type="button" onclick="saveDailySchedule()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Save Times</button>
+            </div>
+          </div>
+          <div id="tt-schedule-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+        </div>
+
+        <div id="tt-table-wrap" class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse border border-slate-200">
+            <thead id="tt-thead" class="bg-slate-100 text-slate-700 uppercase"></thead>
+            <tbody id="tt-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div id="tt-print-cards" class="space-y-4"></div>
+      </div>
+
+      <!-- TAB 5: Settings -->
+      <div id="apanel-settings" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5"></div>
+
+      <!-- TAB 6: DMC Preview -->
+      <div id="apanel-dmc" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="dmc-count-badge" class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#1B365D] text-xs font-extrabold">0 DMCs Ready</span>
+            <select id="dmc-student-select" onchange="renderDMCPreview()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold"></select>
+            <select id="dmc-batch-select" onchange="renderDMCPreview()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+              <option value="ALL">All Pages</option>
+              <option value="1-25">Pages 1–25</option>
+              <option value="26-50">Pages 26–50</option>
+              <option value="51-75">Pages 51–75</option>
+              <option value="76-100">Pages 76–100</option>
+              <option value="101-150">Pages 101–150</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="printSingleDMC()" class="px-3.5 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Print Selected DMC</button>
+            <button type="button" onclick="printAllDMCsPDF()" class="px-4 py-2 rounded-xl navy-bg text-white text-xs font-bold">Save All DMCs as PDF</button>
+          </div>
+        </div>
+        <div id="dmc-preview-box" class="space-y-6"></div>
+      </div>
+
+      <!-- TAB 7: Import CSV / Excel & Manual -->
+      <div id="apanel-import" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="border-b border-slate-200 pb-3">
+          <h3 class="font-bold navy-text text-lg">Add / Import Students Roster — Session <span class="sess-lbl">2026</span></h3>
+          <p class="text-xs text-slate-500 mt-0.5">Add students manually one by one, upload an Excel/CSV file, or paste rows.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-xs font-bold uppercase text-slate-600">Target Class:</label>
+          <select id="import-class-select" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+          <label class="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1B365D] text-xs font-bold cursor-pointer hover:bg-blue-100">
+            Upload Excel / CSV File
+            <input id="import-excel-file" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileUpload(event)" class="hidden" />
+          </label>
+          <label class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold cursor-pointer hover:bg-emerald-100">
+            Batch Upload (5th–8th Files)
+            <input id="import-batch-files" type="file" accept=".xlsx,.xls,.csv" multiple onchange="handleBatchRosterUpload(event)" class="hidden" />
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl cursor-pointer">
+            <input id="batch-replace-mode" type="checkbox" checked class="rounded border-rose-300" />
+            <span>Replace Existing Roster</span>
+          </label>
+          <button type="button" onclick="syncStarterRosterToCurrentSession(false)" class="px-3.5 py-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-200">
+            Sync v10 Starter Roster (Selected Class)
+          </button>
+          <button type="button" onclick="syncStarterRosterToCurrentSession(true)" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">
+            Sync All Classes (v10)
+          </button>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase text-slate-700">Manual Entry (Single Student)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="manual-roll" type="text" placeholder="Roll # (e.g. 901)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            <input id="manual-name" type="text" placeholder="Student Name" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            <input id="manual-father" type="text" placeholder="Father Name" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            <button type="button" onclick="addManualStudent()" class="px-4 py-2 rounded-lg navy-bg text-white text-sm font-bold">+ Add Student</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase text-slate-600">Bulk Paste (<code>Roll #, Student Name, Father Name</code>)</label>
+          <textarea id="import-csv-text" rows="6" placeholder="901, ALI KHAN, GUL KHAN&#10;902, USMAN SHAH, ZAMAN SHAH" class="w-full p-3 rounded-xl border border-slate-300 text-sm font-mono"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="importStudentsCSV(false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">Replace Class Roster</button>
+            <button type="button" onclick="importStudentsCSV(true)" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold shadow-sm">Append to Existing Roster</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CLOUD_CFG_KEY = "ghs_nawagai_firebase_cfg_v1";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "ghs-nawagai-buner";
+    let cloudDb = null;
+    let cloudUser = null;
+    let cloudUnsub = null;
+    let isApplyingRemote = false;
+    let pushTimer = null;
+    let lastLocalEditAt = 0;
+
+    function setCloudBadge(text, mode = "off") {
+      const el = document.getElementById("cloud-status-badge");
+      if (!el) return;
+      if (mode === "live") {
+        el.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-100 text-xs font-semibold border border-emerald-300/40";
+      } else if (mode === "syncing") {
+        el.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/25 text-sky-100 text-xs font-semibold border border-sky-300/40";
+      } else {
+        el.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-100 text-xs font-semibold border border-amber-300/30";
+      }
+      el.textContent = text;
+    }
+
+    function normalizeFirebaseConfig(rawInput) {
+      let parsed = rawInput;
+      if (typeof rawInput === "string") {
+        const trimmed = rawInput.trim();
+        const jsonMatch = trimmed.match(/\{[\s\S]*\}/);
+        parsed = JSON.parse(jsonMatch ? jsonMatch[0] : trimmed);
+      }
+      if (!parsed || typeof parsed !== "object") throw new Error("Invalid config object");
+      const apiKey = String(parsed.apiKey || "").trim();
+      const projectId = String(parsed.projectId || "").trim();
+      const appIdVal = String(parsed.appId || "").trim();
+      if (!apiKey || !projectId || !appIdVal) throw new Error("Missing required Firebase fields");
+      const normalized = {
+        apiKey,
+        authDomain: String(parsed.authDomain || `${projectId}.firebaseapp.com`).trim(),
+        projectId,
+        storageBucket: String(parsed.storageBucket || `${projectId}.appspot.com`).trim(),
+        messagingSenderId: String(parsed.messagingSenderId || "").trim(),
+        appId: appIdVal
+      };
+      if (parsed.measurementId) normalized.measurementId = String(parsed.measurementId).trim();
+      return normalized;
+    }
+
+    function normalizePortalState(state) {
+      const base = state && typeof state === "object" ? state : {};
+      const sessions = base.sessions && typeof base.sessions === "object" ? base.sessions : {};
+      const normalizedSessions = {};
+      Object.entries(sessions).forEach(([key, sess]) => {
+        const s = sess && typeof sess === "object" ? sess : {};
+        normalizedSessions[key] = {
+          classesConfig: s.classesConfig || {},
+          rosters: s.rosters || { "5th": [], "6th": [], "7th": [], "8th": [], "9th": [], "10th": [] },
+          marks: s.marks || { "5th": {}, "6th": {}, "7th": {}, "8th": {}, "9th": {}, "10th": {} },
+          rules: s.rules || { overallPassPct: 33, subjectPassPct: 33, w1Pct: 45, w2Pct: 55 },
+          teachers: Array.isArray(s.teachers) ? s.teachers : [],
+          schedule: s.schedule || { breakAfter: 5, slots: [] },
+          timetable: s.timetable && typeof s.timetable === "object" ? s.timetable : {}
+        };
+      });
+      const activeSession = normalizedSessions[base.activeSession]
+        ? base.activeSession
+        : (Object.keys(normalizedSessions).sort()[0] || "2026");
+      return {
+        activeSession,
+        sessions: normalizedSessions,
+        updatedAt: Number(base.updatedAt || Date.now())
+      };
+    }
+
+    function getPortalDocRef() {
+      if (!cloudDb || !cloudUser) return null;
+      return doc(cloudDb, "artifacts", appId, "public", "data", "portal_state");
+    }
+
+    async function pushPortalToCloud(force = false) {
+      const ref = getPortalDocRef();
+      if (!ref || isApplyingRemote) return;
+      if (!force && pushTimer) clearTimeout(pushTimer);
+      const executePush = async () => {
+        try {
+          setCloudBadge("↻ Syncing...", "syncing");
+          const payload = normalizePortalState({
+            activeSession: window.db.activeSession,
+            sessions: window.db.sessions,
+            updatedAt: Date.now()
+          });
+          await setDoc(ref, payload, { merge: true });
+          setCloudBadge("● Live Cloud Sync", "live");
+        } catch (err) {
+          setCloudBadge("! Cloud Error", "off");
+          window.showToast("Cloud sync failed; saved locally.", "warning");
+        }
+      };
+      if (force) await executePush();
+      else pushTimer = setTimeout(executePush, 350);
+    }
+
+    function startCloudListener() {
+      if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+      const ref = getPortalDocRef();
+      if (!ref) return;
+      cloudUnsub = onSnapshot(ref, (snap) => {
+        if (!snap.exists()) { pushPortalToCloud(true); return; }
+        const remote = normalizePortalState(snap.data());
+        const remoteUpdatedAt = Number(remote.updatedAt || 0);
+        if (remoteUpdatedAt && lastLocalEditAt && remoteUpdatedAt < lastLocalEditAt) {
+          pushPortalToCloud(true);
+          return;
+        }
+        if (!Object.keys(remote.sessions).length) return;
+        isApplyingRemote = true;
+        window.db.sessions = remote.sessions;
+        if (remote.activeSession && window.db.sessions[remote.activeSession]) {
+          window.db.activeSession = remote.activeSession;
+        }
+        try { localStorage.setItem(window.STORAGE_KEY, JSON.stringify(window.db)); } catch (e) {}
+        window.populateSessionDropdown();
+        window.populateClassDropdowns();
+        window.populateLoginTeachers();
+        if (window.sessionAuth?.role === "admin") window.renderAdminAll();
+        if (window.sessionAuth?.role === "teacher") {
+          window.renderTeacherView();
+          window.renderTeacherTimetable();
+        }
+        isApplyingRemote = false;
+        setCloudBadge("● Live Cloud Sync", "live");
+      }, () => setCloudBadge("! Cloud Denied", "off"));
+    }
+
+    async function initFirebaseFromStorage() {
+      const raw = localStorage.getItem(CLOUD_CFG_KEY);
+      if (!raw) { setCloudBadge("○ Local Only (Add Config)", "off"); return; }
+      try {
+        const cfg = normalizeFirebaseConfig(raw);
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+        const app = initializeApp(cfg, "ghs-nawagai-cloud");
+        const auth = getAuth(app);
+        cloudDb = getFirestore(app);
+        setCloudBadge("↻ Connecting...", "syncing");
+        await signInAnonymously(auth);
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) return;
+          cloudUser = user;
+          const ref = getPortalDocRef();
+          const existing = await getDoc(ref);
+          if (!existing.exists()) await pushPortalToCloud(true);
+          startCloudListener();
+          window.showToast("Connected & linked to Live Cloud Database!", "success");
+        });
+      } catch (err) {
+        setCloudBadge("! Invalid Config", "off");
+      }
+    }
+
+    window.openCloudConfigModal = function() {
+      const stored = localStorage.getItem(CLOUD_CFG_KEY) || "";
+      try {
+        document.getElementById("cloud-config-input").value = stored ? JSON.stringify(normalizeFirebaseConfig(stored), null, 2) : "";
+      } catch (e) { document.getElementById("cloud-config-input").value = stored; }
+      document.getElementById("cloud-config-modal").classList.remove("hidden");
+    };
+    window.closeCloudConfigModal = function() { document.getElementById("cloud-config-modal").classList.add("hidden"); };
+    window.clearCloudConfig = function() {
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+      if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+      cloudDb = null; cloudUser = null;
+      setCloudBadge("○ Local Only (Add Config)", "off");
+      window.closeCloudConfigModal();
+      window.showToast("Cloud sync disabled.", "info");
+    };
+    window.saveAndConnectCloud = async function() {
+      const raw = document.getElementById("cloud-config-input").value.trim();
+      try {
+        const normalizedCfg = normalizeFirebaseConfig(raw);
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(normalizedCfg));
+        window.closeCloudConfigModal();
+        await initFirebaseFromStorage();
+        await pushPortalToCloud(true);
+      } catch (err) {
+        window.showToast("Paste valid Firebase config JSON (apiKey, projectId, appId).", "error");
+      }
+    };
+
+    const origSaveDB = window.saveDB;
+    window.saveDB = function() {
+      if (typeof origSaveDB === "function") origSaveDB();
+      if (!isApplyingRemote) {
+        lastLocalEditAt = Date.now();
+        pushPortalToCloud(false);
+      }
+    };
+
+    initFirebaseFromStorage();
+  </script>
+  <script>
+    const STORAGE_KEY = "ghs_nawagai_sessions_v2";
+    window.STORAGE_KEY = STORAGE_KEY;
+
+    let ADMIN_PASSWORD = localStorage.getItem("ghs_admin_pw") || "Shahid1155";
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
+    const TIMETABLE_CLASSES = ["6th", "7th", "8th", "9th", "10th"];
+
+    const DEFAULT_DAILY_SCHEDULE = {
+      breakAfter: 5,
+      slots: [
+        { id: "assembly", label: "Assembly", time: "08:00 - 08:15", type: "event" },
+        { id: "nazra", label: "Nazra", time: "08:15 - 08:35", type: "event" },
+        { id: "p1", label: "Period 1", time: "08:35 - 09:15", type: "period", period: 1 },
+        { id: "p2", label: "Period 2", time: "09:15 - 09:55", type: "period", period: 2 },
+        { id: "p3", label: "Period 3", time: "09:55 - 10:35", type: "period", period: 3 },
+        { id: "p4", label: "Period 4", time: "10:35 - 11:15", type: "period", period: 4 },
+        { id: "p5", label: "Period 5", time: "11:15 - 11:55", type: "period", period: 5 },
+        { id: "break", label: "Break", time: "11:55 - 12:25", type: "break" },
+        { id: "p6", label: "Period 6", time: "12:25 - 01:05", type: "period", period: 6 },
+        { id: "p7", label: "Period 7", time: "01:05 - 01:45", type: "period", period: 7 },
+        { id: "p8", label: "Period 8", time: "01:45 - 02:25", type: "period", period: 8 }
+      ]
+    };
+
+    const BASE_CLASSES_CONFIG = {
+      "5th": {
+        name: "Class 5th", maxTotal: 500,
+        subjects: [
+          { id: "urdu", name: "Urdu", max: 100 },
+          { id: "english", name: "English", max: 100 },
+          { id: "math", name: "Mathematics", max: 100 },
+          { id: "science", name: "General Science", max: 100 },
+          { id: "islamiat", name: "Islamiat", max: 100 }
+        ]
+      },
+      "6th": {
+        name: "Class 6th", maxTotal: 600,
+        subjects: [
+          { id: "urdu", name: "Urdu", max: 100 },
+          { id: "english", name: "English", max: 100 },
+          { id: "math", name: "Mathematics", max: 100 },
+          { id: "science", name: "General Science", max: 100 },
+          { id: "islamiat", name: "Islamiat", max: 100 },
+          { id: "history", name: "History & Geography", max: 100 }
+        ]
+      },
+      "7th": {
+        name: "Class 7th", maxTotal: 600,
+        subjects: [
+          { id: "urdu", name: "Urdu", max: 100 },
+          { id: "english", name: "English", max: 100 },
+          { id: "math", name: "Mathematics", max: 100 },
+          { id: "science", name: "General Science", max: 100 },
+          { id: "islamiat", name: "Islamiat", max: 100 },
+          { id: "history", name: "History & Geography", max: 100 }
+        ]
+      },
+      "8th": {
+        name: "Class 8th", maxTotal: 600,
+        subjects: [
+          { id: "urdu", name: "Urdu", max: 100 },
+          { id: "english", name: "English", max: 100 },
+          { id: "math", name: "Mathematics", max: 100 },
+          { id: "science", name: "General Science", max: 100 },
+          { id: "islamiat", name: "Islamiat", max: 100 },
+          { id: "history", name: "History & Geography", max: 100 }
+        ]
+      },
+      "9th": {
+        name: "Class 9th", maxTotal: 550,
+        subjects: [
+          { id: "urdu", name: "Urdu", max: 75 },
+          { id: "english", name: "English", max: 75 },
+          { id: "math", name: "Mathematics", max: 75 },
+          { id: "physics", name: "Physics", max: 75 },
+          { id: "chemistry", name: "Chemistry", max: 75 },
+          { id: "bio_cs", name: "Biology / Comp. Sci", max: 75 },
+          { id: "isl_ps", name: "Islamiat / Pak Studies", max: 100 }
+        ]
+      },
+      "10th": {
+        name: "Class 10th", maxTotal: 550,
+        subjects: [
+          { id: "urdu", name: "Urdu", max: 75 },
+          { id: "english", name: "English", max: 75 },
+          { id: "math", name: "Mathematics", max: 75 },
+          { id: "physics", name: "Physics", max: 75 },
+          { id: "chemistry", name: "Chemistry", max: 75 },
+          { id: "bio_cs", name: "Biology / Comp. Sci", max: 75 },
+          { id: "isl_ps", name: "Islamiat / Pak Studies", max: 100 }
+        ]
+      }
+    };
+
+    const STARTER_ROSTERS = {
+      "5th": [
+        { roll: "501", name: "Muhammad Usman", father: "Abdul Ghani" },
+        { roll: "502", name: "Bilal Ahmad", father: "Sher Zaman" },
+        { roll: "503", name: "Hamza Khan", father: "Gul Muhammad" },
+        { roll: "504", name: "Usama Ali", father: "Fazal Rahman" },
+        { roll: "505", name: "Zain Ullah", father: "Noor Muhammad" }
+      ],
+      "6th": [
+        { roll: "601", name: "Afaq Ahmad", father: "Gul Zada" },
+        { roll: "602", name: "Saad Khan", father: "Rahmat Shah" },
+        { roll: "603", name: "Kamran Ullah", father: "Fazal Karim" },
+        { roll: "604", name: "Adnan Shah", father: "Mir Alam" },
+        { roll: "605", name: "Hamza Ullah", father: "Zar Muhammad" }
+      ],
+      "7th": [
+        { roll: "701", name: "Haroon Ur Rasheed", father: "Baghi Shah" },
+        { roll: "702", name: "Junaid Khan", father: "Ziarat Gul" },
+        { roll: "703", name: "Waseem Akram", father: "Khial Muhammad" },
+        { roll: "704", name: "Sohail Ahmad", father: "Nawab Khan" },
+        { roll: "705", name: "Faisal Mahmood", father: "Lal Zada" }
+      ],
+      "8th": [
+        { roll: "801", name: "Haris Khan", father: "Main Khan" },
+        { roll: "802", name: "Umar Farooq", father: "Gul Rahman" },
+        { roll: "803", name: "Daniyal Ahmad", father: "Sabz Ali" },
+        { roll: "804", name: "Afaq Hussain", father: "Muhammad Nabi" },
+        { roll: "805", name: "Shoaib Khan", father: "Amir Zada" }
+      ],
+      "9th": [],
+      "10th": []
+    };
+
+    const DEFAULT_TEACHERS = Array.from({ length: 30 }, (_, idx) => {
+      const n = idx + 1;
+      const defaultAssignments =
+        n === 1 ? [{ cls: "5th", subId: "math" }, { cls: "6th", subId: "math" }] :
+        n === 2 ? [{ cls: "5th", subId: "english" }, { cls: "6th", subId: "english" }] :
+        n === 3 ? [{ cls: "7th", subId: "math" }, { cls: "8th", subId: "math" }] :
+        n === 4 ? [{ cls: "7th", subId: "science" }, { cls: "8th", subId: "science" }] :
+        [];
+      return {
+        id: `t_${String(n).padStart(2, "0")}`,
+        name: n === 1 ? "Teacher 01 (Demo)" : `Teacher ${String(n).padStart(2, "0")}`,
+        password: "teacher123",
+        assignments: defaultAssignments
+      };
+    });
+
+    const DEFAULT_RULES = { overallPassPct: 33, subjectPassPct: 33, w1Pct: 45, w2Pct: 55 };
+
+    function createEmptySessionData(seedStarter = false) {
+      return {
+        classesConfig: JSON.parse(JSON.stringify(BASE_CLASSES_CONFIG)),
+        rosters: seedStarter
+          ? JSON.parse(JSON.stringify(STARTER_ROSTERS))
+          : { "5th": [], "6th": [], "7th": [], "8th": [], "9th": [], "10th": [] },
+        marks: { "5th": {}, "6th": {}, "7th": {}, "8th": {}, "9th": {}, "10th": {} },
+        rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
+        teachers: seedStarter ? JSON.parse(JSON.stringify(DEFAULT_TEACHERS)) : [],
+        schedule: JSON.parse(JSON.stringify(DEFAULT_DAILY_SCHEDULE)),
+        timetable: {}
+      };
+    }
+
+    const db = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.values(parsed.sessions || {}).forEach(sess => {
+            ["5th", "6th", "7th", "8th", "9th", "10th"].forEach(clsKey => {
+              if (!sess.classesConfig?.[clsKey]) sess.classesConfig[clsKey] = JSON.parse(JSON.stringify(BASE_CLASSES_CONFIG[clsKey]));
+              if (!sess.rosters?.[clsKey]) sess.rosters[clsKey] = [];
+              if (!sess.marks?.[clsKey]) sess.marks[clsKey] = {};
+            });
+          });
+          return parsed;
+        }
+      } catch (e) {}
+      return {
+        activeSession: "2026",
+        sessions: (() => {
+          const map = {};
+          for (let y = 2026; y <= 2075; y++) {
+            const key = String(y);
+            map[key] = createEmptySessionData(y === 2026);
+          }
+          return map;
+        })()
+      };
+    })();
+    window.db = db;
+
+    function saveDB() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+    window.saveDB = saveDB;
+
+    function getCurrentSessionData() {
+      if (!db.sessions[db.activeSession]) {
+        db.sessions[db.activeSession] = createEmptySessionData(false);
+      }
+      return db.sessions[db.activeSession];
+    }
+
+    let sessionAuth = null;
+    window.sessionAuth = sessionAuth;
+    let adminMatrixMode = "subjects";
+    let timetableMode = "class";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toast-container");
+      const colors = { success: "bg-emerald-600 text-white", error: "bg-rose-600 text-white", warning: "bg-amber-500 text-white", info: "bg-[#1B365D] text-white" };
+      const el = document.createElement("div");
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+    window.showToast = showToast;
+
+    function populateSessionDropdown() {
+      const sel = document.getElementById("global-session-select");
+      const keys = Object.keys(db.sessions).sort();
+      sel.innerHTML = keys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
+      sel.value = db.activeSession;
+      document.getElementById("header-subtitle").textContent = `Online Result & Marks Entry Portal — Session ${db.activeSession}`;
+      const lsl = document.getElementById("login-session-label");
+      if (lsl) lsl.textContent = db.activeSession;
+      const tst = document.getElementById("t-session-tag");
+      if (tst) tst.textContent = `Session ${db.activeSession}`;
+      document.querySelectorAll(".sess-lbl").forEach(el => el.textContent = db.activeSession);
+    }
+
+    function populateClassDropdowns() {
+      const cfgMap = getCurrentSessionData().classesConfig;
+      const opts = Object.keys(cfgMap).map(k => `<option value="${k}">${escapeHtml(cfgMap[k].name)} (${cfgMap[k].maxTotal} Marks)</option>`).join("");
+      ["admin-class-select", "import-class-select"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (prev && cfgMap[prev]) el.value = prev;
+      });
+      const subjSel = document.getElementById("subj-class-select");
+      if (subjSel) {
+        const prev = subjSel.value;
+        subjSel.innerHTML = Object.keys(cfgMap).map(k => `<option value="${k}">${escapeHtml(cfgMap[k].name)}</option>`).join("");
+        if (prev && cfgMap[prev]) subjSel.value = prev;
+      }
+    }
+
+    function renderEnrollmentSummary() {
+      const sData = getCurrentSessionData();
+      const box = document.getElementById("admin-enrollment-summary");
+      if (!box) return;
+      const keys = Object.keys(sData.classesConfig);
+      let grandTotal = 0;
+      const cards = keys.map(clsKey => {
+        const cfg = sData.classesConfig[clsKey];
+        const count = (sData.rosters[clsKey] || []).length;
+        grandTotal += count;
+        return `<button type="button" onclick="adminJumpToSubject('${clsKey}')" class="text-left p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition"><div class="text-[11px] font-bold text-slate-500 uppercase">${escapeHtml(cfg.name)}</div><div class="text-base font-extrabold navy-text mt-0.5">${count} <span class="text-[11px] font-semibold text-slate-500">enrolled</span></div></button>`;
+      }).join("");
+      box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-extrabold uppercase text-slate-700">Class Enrollment Summary — Session ${escapeHtml(db.activeSession)} (${keys.length} Classes)</div><div class="px-3 py-1 rounded-full bg-[#1B365D] text-white text-xs font-extrabold">Total Enrolled: ${grandTotal} Students</div></div><div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">${cards}</div>`;
+    }
+
+    function openAddSessionPrompt() {
+      const nextYear = String(Number(db.activeSession) + 1 || 2029);
+      const name = window.prompt("Enter new session name/year (e.g. 2029, 2030):", nextYear);
+      if (!name) return;
+      const key = name.trim();
+      if (!key) return;
+      if (!db.sessions[key]) { db.sessions[key] = createEmptySessionData(false); saveDB(); }
+      switchSession(key);
+      showToast(`Switched to fresh Session ${key}!`, "success");
+    }
+
+    function switchSession(newSessionKey) {
+      if (!db.sessions[newSessionKey]) return;
+      db.activeSession = newSessionKey;
+      saveDB();
+      populateSessionDropdown(); populateClassDropdowns(); populateLoginTeachers();
+      if (sessionAuth?.role === "admin") renderAdminAll();
+    }
+
+    function getOrderedScheduleSlots() {
+      const sched = getCurrentSessionData().schedule || DEFAULT_DAILY_SCHEDULE;
+      const slots = (sched.slots || DEFAULT_DAILY_SCHEDULE.slots).filter(s => s.id !== "break");
+      const breakSlot = (sched.slots || DEFAULT_DAILY_SCHEDULE.slots).find(s => s.id === "break") || { id: "break", label: "Break", time: "11:55 - 12:25", type: "break" };
+      const breakAfter = Number(sched.breakAfter) === 6 ? 6 : 5;
+      const out = [];
+      for (const s of slots) { out.push(s); if (s.type === "period" && s.period === breakAfter) out.push(breakSlot); }
+      return out;
+    }
+
+    function renderScheduleEditor() {
+      const sData = getCurrentSessionData(), grid = document.getElementById("tt-schedule-grid"), brSel = document.getElementById("tt-break-after");
+      if (!grid) return;
+      const breakAfter = Number(sData.schedule?.breakAfter) === 6 ? 6 : 5;
+      if (brSel) brSel.value = String(breakAfter);
+      grid.innerHTML = getOrderedScheduleSlots().map(s => `<div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-xs font-extrabold ${s.type === "break" ? "text-amber-700" : "navy-text"}">${escapeHtml(s.label)}</span><span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${s.type === "break" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}">${s.type}</span></div><input type="text" data-slot-id="${s.id}" value="${escapeHtml(s.time || "")}" class="tt-time-in w-full px-2 py-1 rounded border border-slate-300 text-xs font-semibold text-slate-800" /></div>`).join("");
+    }
+
+    function updateBreakPosition() {
+      getCurrentSessionData().schedule.breakAfter = Number(document.getElementById("tt-break-after")?.value) === 6 ? 6 : 5;
+      saveDailySchedule(true);
+    }
+
+    function saveDailySchedule(silent = false) {
+      const sData = getCurrentSessionData(), timeMap = {};
+      document.querySelectorAll(".tt-time-in").forEach(inp => { timeMap[inp.dataset.slotId] = inp.value.trim(); });
+      sData.schedule.slots = (sData.schedule.slots || DEFAULT_DAILY_SCHEDULE.slots).map(s => ({ ...s, time: timeMap[s.id] !== undefined ? timeMap[s.id] : s.time }));
+      saveDB(); renderScheduleEditor(); renderTimetableView();
+      if (!silent) showToast(`Daily schedule saved for Session ${db.activeSession}!`, "success");
+    }
+
+    function calcSubject(s1, s2, max) {
+      const rules = getCurrentSessionData().rules;
+      const w1 = rules.w1Pct / 100, w2 = rules.w2Pct / 100;
+      const v1 = s1 === "" || s1 === null || s1 === undefined ? null : Number(s1);
+      const v2 = s2 === "" || s2 === null || s2 === undefined ? null : Number(s2);
+      const s1Wt = v1 !== null && !isNaN(v1) ? +(v1 * w1).toFixed(2) : null;
+      const s2Wt = v2 !== null && !isNaN(v2) ? +(v2 * w2).toFixed(2) : null;
+      const total = s1Wt !== null && s2Wt !== null ? +(s1Wt + s2Wt).toFixed(1) : null;
+      const passMark = +(max * (rules.subjectPassPct / 100)).toFixed(2);
+      return { s1Wt, s2Wt, total, status: total === null ? "-" : (total >= passMark ? "PASS" : "FAIL") };
+    }
+
+    function getSubjectSubmissionStats(clsKey, subId) {
+      const sData = getCurrentSessionData(), roster = sData.rosters[clsKey] || [], subMarks = sData.marks[clsKey]?.[subId] || {};
+      let entered = 0;
+      roster.forEach(stu => { const rec = subMarks[stu.roll]; if (rec && (String(rec.s1 ?? "").trim() !== "" || String(rec.s2 ?? "").trim() !== "")) entered++; });
+      return { entered, total: roster.length, submitted: entered > 0 };
+    }
+
+    function computeClassResults(clsKey) {
+      const sData = getCurrentSessionData(), cfg = sData.classesConfig[clsKey], roster = sData.rosters[clsKey] || [];
+      const rows = roster.map(stu => {
+        let obtained = 0, hasAny = false;
+        const subjectMap = {};
+        cfg.subjects.forEach(sub => {
+          const rec = (sData.marks[clsKey]?.[sub.id]?.[stu.roll]) || { s1: "", s2: "" };
+          const c = calcSubject(rec.s1, rec.s2, sub.max);
+          subjectMap[sub.id] = { ...rec, ...c, max: sub.max, name: sub.name };
+          if (c.total !== null) { obtained += c.total; hasAny = true; }
+        });
+        obtained = +obtained.toFixed(1);
+        const pct = hasAny && cfg.maxTotal > 0 ? +((obtained / cfg.maxTotal) * 100).toFixed(1) : null;
+        return { ...stu, obtained: hasAny ? obtained : null, pct, remarks: pct === null ? "-" : (pct >= sData.rules.overallPassPct ? "PASS" : "FAIL"), subjectMap };
+      });
+      const sorted = [...rows].filter(r => r.obtained !== null).sort((a, b) => b.obtained - a.obtained);
+      rows.forEach(r => { r.position = r.obtained === null ? "-" : sorted.findIndex(x => x.obtained === r.obtained) + 1; });
+      return rows;
+    }
+
+    function switchLoginRole(role) {
+      const isT = role === "teacher";
+      document.getElementById("teacher-login-form").classList.toggle("hidden", !isT);
+      document.getElementById("admin-login-form").classList.toggle("hidden", isT);
+      document.getElementById("role-btn-teacher").className = `py-3 text-sm ${isT ? "font-bold navy-text border-b-2 border-[#1B365D] bg-white" : "font-semibold text-slate-500 border-b-2 border-transparent"}`;
+      document.getElementById("role-btn-admin").className = `py-3 text-sm ${!isT ? "font-bold navy-text border-b-2 border-[#1B365D] bg-white" : "font-semibold text-slate-500 border-b-2 border-transparent"}`;
+    }
+
+    function populateLoginTeachers() {
+      const sel = document.getElementById("login-teacher-select");
+      if (!sel) return;
+      const teachers = getCurrentSessionData().teachers || [];
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">-- Select Teacher --</option>` + teachers.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${t.assignments.length} Subject${t.assignments.length === 1 ? "" : "s"})</option>`).join("");
+      if (cur && teachers.some(t => t.id === cur)) sel.value = cur;
+    }
+
+    document.getElementById("teacher-login-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const sData = getCurrentSessionData(), teacherId = document.getElementById("login-teacher-select").value, pass = document.getElementById("login-teacher-pass").value.trim();
+      const teacher = sData.teachers.find(t => t.id === teacherId);
+      if (!teacher || pass !== teacher.password) { showToast("Incorrect password for this teacher.", "error"); return; }
+      if (!teacher.assignments.length) { showToast("No subjects allocated to this teacher in this session.", "warning"); return; }
+      const first = teacher.assignments[0];
+      sessionAuth = { role: "teacher", teacherId: teacher.id, teacherName: teacher.name, assignments: teacher.assignments, cls: first.cls, subId: first.subId };
+      window.sessionAuth = sessionAuth;
+      document.getElementById("t-logged-name").textContent = teacher.name;
+      document.getElementById("t-session-tag").textContent = `Session ${db.activeSession}`;
+      document.getElementById("t-assigned-select").innerHTML = teacher.assignments.map((a, idx) => `<option value="${idx}">${sData.classesConfig[a.cls]?.name || a.cls} — ${sData.classesConfig[a.cls]?.subjects.find(s => s.id === a.subId)?.name || a.subId}</option>`).join("");
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("teacher-view").classList.remove("hidden");
+      document.getElementById("logout-btn").classList.remove("hidden");
+      renderTeacherView();
+    });
+
+    document.getElementById("admin-login-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      if (document.getElementById("login-admin-pass").value.trim() !== ADMIN_PASSWORD) { showToast("Incorrect Admin password.", "error"); return; }
+      sessionAuth = { role: "admin" }; window.sessionAuth = sessionAuth;
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("admin-view").classList.remove("hidden");
+      document.getElementById("logout-btn").classList.remove("hidden");
+      renderAdminAll();
+    });
+
+    function logout() {
+      sessionAuth = null; window.sessionAuth = null;
+      document.getElementById("teacher-view").classList.add("hidden");
+      document.getElementById("admin-view").classList.add("hidden");
+      document.getElementById("logout-btn").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+      document.getElementById("login-teacher-pass").value = "";
+      document.getElementById("login-admin-pass").value = "";
+    }
+
+    function onTeacherSwitchAssigned() {
+      const chosen = sessionAuth?.assignments?.[Number(document.getElementById("t-assigned-select").value)];
+      if (!chosen) return;
+      sessionAuth.cls = chosen.cls; sessionAuth.subId = chosen.subId;
+      renderTeacherView();
+    }
+
+    function renderTeacherView() {
+      const sData = getCurrentSessionData(), cfg = sData.classesConfig[sessionAuth.cls], sub = cfg.subjects.find(s => s.id === sessionAuth.subId) || cfg.subjects[0];
+      document.getElementById("t-subject-title").textContent = `${cfg.name} — ${sub.name} (${db.activeSession})`;
+      document.getElementById("t-subject-meta").textContent = `Max Marks: ${sub.max} | Weightage: ${sData.rules.w1Pct}% S1 + ${sData.rules.w2Pct}% S2 | Passing: ${sData.rules.subjectPassPct}%`;
+      const roster = sData.rosters[sessionAuth.cls] || [], subMarks = sData.marks[sessionAuth.cls]?.[sub.id] || {}, stats = getSubjectSubmissionStats(sessionAuth.cls, sub.id);
+      const badge = document.getElementById("t-completion-badge");
+      badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${stats.submitted ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`;
+      badge.textContent = stats.submitted ? `Submitted Result (${stats.entered}/${stats.total})` : `Pending (0/${stats.total})`;
+      document.getElementById("t-marks-tbody").innerHTML = roster.map(stu => {
+        const rec = subMarks[stu.roll] || { s1: "", s2: "" }, c = calcSubject(rec.s1, rec.s2, sub.max);
+        return `<tr><td class="px-3 py-2 font-bold">${escapeHtml(stu.roll)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(stu.name)}</td><td class="px-3 py-2 text-slate-600">${escapeHtml(stu.father)}</td><td class="px-3 py-2 text-center font-semibold">${sub.max}</td><td class="px-3 py-2 text-center"><input type="number" min="0" max="${sub.max}" value="${escapeHtml(rec.s1)}" data-roll="${escapeHtml(stu.roll)}" data-term="s1" class="t-mark-in w-16 px-2 py-1 rounded border text-center bg-white" /></td><td class="px-3 py-2 text-center"><input type="number" min="0" max="${sub.max}" value="${escapeHtml(rec.s2)}" data-roll="${escapeHtml(stu.roll)}" data-term="s2" class="t-mark-in w-16 px-2 py-1 rounded border text-center bg-white" /></td><td class="px-3 py-2 text-center">${c.s1Wt ?? "-"}</td><td class="px-3 py-2 text-center">${c.s2Wt ?? "-"}</td><td class="px-3 py-2 text-center font-bold navy-text">${c.total ?? "-"}</td><td class="px-3 py-2 text-center">${c.total !== null ? ((c.total / sub.max) * 100).toFixed(1) + "%" : "-"}</td><td class="px-3 py-2 text-center font-bold">${c.status}</td></tr>`;
+      }).join("");
+    }
+
+    function saveTeacherMarks() {
+      const sData = getCurrentSessionData(), sub = sData.classesConfig[sessionAuth.cls].subjects.find(s => s.id === sessionAuth.subId);
+      if (!sData.marks[sessionAuth.cls][sub.id]) sData.marks[sessionAuth.cls][sub.id] = {};
+      document.querySelectorAll(".t-mark-in").forEach(inp => {
+        const roll = inp.dataset.roll, term = inp.dataset.term;
+        let val = inp.value.trim();
+        if (val !== "") { const num = Number(val); val = isNaN(num) ? "" : String(Math.max(0, Math.min(sub.max, num))); }
+        if (!sData.marks[sessionAuth.cls][sub.id][roll]) sData.marks[sessionAuth.cls][sub.id][roll] = { s1: "", s2: "" };
+        sData.marks[sessionAuth.cls][sub.id][roll][term] = val;
+      });
+      saveDB(); renderTeacherView(); showToast(`Marks saved & synced for Session ${db.activeSession}!`, "success");
+    }
+
+    function saveAwardListPDF() { saveTeacherMarks(); document.body.classList.add("print-teacher-award"); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("print-teacher-award"), 200); }, 100); }
+
+    function switchTeacherTab(tab) {
+      const isTT = tab === "timetable";
+      document.getElementById("t-panel-marks").classList.toggle("hidden", isTT);
+      document.getElementById("t-panel-timetable").classList.toggle("hidden", !isTT);
+      if (isTT) renderTeacherTimetable();
+    }
+
+    function renderTeacherTimetable() {
+      const sData = getCurrentSessionData(), thead = document.getElementById("t-timetable-thead"), tbody = document.getElementById("t-timetable-tbody"), slots = getOrderedScheduleSlots();
+      thead.innerHTML = `<tr><th class="px-3 py-2 border">Time / Period</th>${DAYS.map(d => `<th class="px-3 py-2 border">${d}</th>`).join("")}</tr>`;
+      tbody.innerHTML = slots.map(slot => {
+        if (slot.type === "break") return `<tr class="bg-amber-50"><td class="px-3 py-2 border font-extrabold text-amber-800 text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-3 py-2 border text-center font-bold text-amber-800">BREAK (${escapeHtml(slot.time)})</td></tr>`;
+        if (slot.type === "event") return `<tr class="bg-slate-50"><td class="px-3 py-2 border font-bold navy-text text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-3 py-2 border text-center text-slate-600">${escapeHtml(slot.time)}</td></tr>`;
+        const p = slot.period;
+        return `<tr><td class="px-3 py-2 border font-bold text-center bg-slate-50">${escapeHtml(slot.label)}<div class="text-[10px] text-slate-500">${escapeHtml(slot.time)}</div></td>${DAYS.map(d => {
+          const matches = Object.values(sData.timetable).filter(item => item.day === d && item.period === p && item.teacherId === sessionAuth.teacherId && TIMETABLE_CLASSES.includes(item.clsKey));
+          return `<td class="px-2 py-1.5 border text-center">${matches.length ? matches.map(m => `<div class="px-1.5 py-1 rounded bg-blue-50 text-[#1B365D] font-bold mb-1">${sData.classesConfig[m.clsKey]?.name}</div>`).join("") : "-"}</td>`;
+        }).join("")}</tr>`;
+      }).join("");
+    }
+
+    function switchAdminTab(tab) {
+      ["matrix", "teachers", "subjects", "timetable", "settings", "dmc", "import"].forEach(t => {
+        document.getElementById("apanel-" + t)?.classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("atab-" + t);
+        if (btn) btn.className = `px-4 py-2 rounded-xl text-sm whitespace-nowrap ${t === tab ? "font-bold navy-bg text-white" : "font-semibold bg-white border border-slate-200 text-slate-700"}`;
+      });
+      if (tab === "teachers") renderAdminTeachers();
+      if (tab === "subjects") renderAdminSubjects();
+      if (tab === "timetable") { populateTTAssignSubjects(); populateTTTeacherSelect(); renderScheduleEditor(); renderTimetableView(); }
+    }
+
+    function renderAdminAll() {
+      populateSessionDropdown(); populateClassDropdowns(); renderEnrollmentSummary(); renderAdminMatrix(); renderAdminTeachers(); renderAdminSubjects(); renderAdminSettings(); populateTTAssignSubjects(); populateTTTeacherSelect(); renderScheduleEditor(); renderTimetableView();
+    }
+
+    function setAdminMatrixMode(mode) {
+      adminMatrixMode = mode;
+      document.getElementById("matrix-mode-subjects").className = `px-3 py-2 text-xs ${mode === "subjects" ? "font-bold navy-bg text-white" : "font-semibold text-slate-700"}`;
+      document.getElementById("matrix-mode-summary").className = `px-3 py-2 text-xs ${mode === "summary" ? "font-bold navy-bg text-white" : "font-semibold text-slate-700"}`;
+      renderAdminMatrix();
+    }
+
+    function renderAdminMatrix() {
+      const sData = getCurrentSessionData(), clsKey = document.getElementById("admin-class-select").value || "5th", cfg = sData.classesConfig[clsKey], rows = computeClassResults(clsKey);
+      const thead = document.getElementById("admin-matrix-thead"), tbody = document.getElementById("admin-matrix-tbody");
+      if (adminMatrixMode === "summary") {
+        thead.innerHTML = `<tr><th class="px-3 py-3 text-left">Roll #</th><th class="px-3 py-3 text-left">Student Name</th><th class="px-3 py-3 text-left">Father Name</th><th class="px-3 py-3 text-center">Max</th><th class="px-3 py-3 text-center">Obtained</th><th class="px-3 py-3 text-center">%</th><th class="px-3 py-3 text-center">Position</th><th class="px-3 py-3 text-center">Remarks</th></tr>`;
+        tbody.innerHTML = rows.map(r => `<tr><td class="px-3 py-2 font-bold">${escapeHtml(r.roll)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r.name)}</td><td class="px-3 py-2 text-slate-600">${escapeHtml(r.father)}</td><td class="px-3 py-2 text-center">${cfg.maxTotal}</td><td class="px-3 py-2 text-center font-bold navy-text">${r.obtained ?? "-"}</td><td class="px-3 py-2 text-center">${r.pct !== null ? r.pct + "%" : "-"}</td><td class="px-3 py-2 text-center font-bold">${r.position}</td><td class="px-3 py-2 text-center font-bold">${r.remarks}</td></tr>`).join("");
+      } else {
+        thead.innerHTML = `<tr><th rowspan="2" class="px-3 py-2 text-left sticky left-0 bg-slate-100">Roll #</th><th rowspan="2" class="px-3 py-2 text-left bg-slate-100">Student Name</th><th rowspan="2" class="px-3 py-2 text-left bg-slate-100">Father Name</th>${cfg.subjects.map(sub => `<th colspan="3" class="px-2 py-2 text-center border-l bg-slate-200/70">${escapeHtml(sub.name)} (${sub.max})</th>`).join("")}<th rowspan="2" class="px-3 py-2 text-center border-l">Obtained</th><th rowspan="2" class="px-3 py-2 text-center">%</th><th rowspan="2" class="px-3 py-2 text-center">Pos</th><th rowspan="2" class="px-3 py-2 text-center">Remarks</th></tr><tr>${cfg.subjects.map(() => `<th class="px-1.5 py-2 text-center border-l text-[11px]">S1</th><th class="px-1.5 py-2 text-center text-[11px]">S2</th><th class="px-1.5 py-2 text-center bg-blue-50 text-[11px]">Tot</th>`).join("")}</tr>`;
+        tbody.innerHTML = rows.map(r => `<tr><td class="px-3 py-2 font-bold sticky left-0 bg-white">${escapeHtml(r.roll)}</td><td class="px-3 py-2 font-semibold whitespace-nowrap">${escapeHtml(r.name)}</td><td class="px-3 py-2 text-slate-600 whitespace-nowrap">${escapeHtml(r.father)}</td>${cfg.subjects.map(sub => { const s = r.subjectMap[sub.id]; return `<td class="px-1 py-1.5 text-center border-l"><input type="number" min="0" max="${sub.max}" value="${escapeHtml(s.s1)}" data-roll="${escapeHtml(r.roll)}" data-sub="${sub.id}" data-term="s1" class="adm-mark-in w-12 px-1 py-0.5 rounded border text-center bg-white text-xs" /></td><td class="px-1 py-1.5 text-center"><input type="number" min="0" max="${sub.max}" value="${escapeHtml(s.s2)}" data-roll="${escapeHtml(r.roll)}" data-sub="${sub.id}" data-term="s2" class="adm-mark-in w-12 px-1 py-0.5 rounded border text-center bg-white text-xs" /></td><td class="px-1.5 py-1.5 text-center font-bold navy-text bg-blue-50/70">${s.total ?? "-"}</td>`; }).join("")}<td class="px-3 py-2 text-center font-extrabold navy-text border-l">${r.obtained ?? "-"}</td><td class="px-3 py-2 text-center">${r.pct !== null ? r.pct + "%" : "-"}</td><td class="px-3 py-2 text-center font-bold">${r.position}</td><td class="px-3 py-2 text-center font-bold">${r.remarks}</td></tr>`).join("");
+      }
+      const dmcSel = document.getElementById("dmc-student-select");
+      dmcSel.innerHTML = `<option value="__ALL__">All Students (${rows.length} A4 Pages)</option>` + rows.map(r => `<option value="${escapeHtml(r.roll)}">${escapeHtml(r.roll)} — ${escapeHtml(r.name)}</option>`).join("");
+      document.getElementById("dmc-count-badge").textContent = `${rows.length} DMCs Ready`;
+      renderDMCPreview();
+    }
+
+    function saveAdminMatrixMarks() {
+      const sData = getCurrentSessionData(), clsKey = document.getElementById("admin-class-select").value, maxBySub = Object.fromEntries(sData.classesConfig[clsKey].subjects.map(s => [s.id, s.max]));
+      document.querySelectorAll(".adm-mark-in").forEach(inp => {
+        const roll = inp.dataset.roll, subId = inp.dataset.sub, term = inp.dataset.term, max = maxBySub[subId] ?? 100;
+        let val = inp.value.trim();
+        if (val !== "") { const num = Number(val); val = isNaN(num) ? "" : String(Math.max(0, Math.min(max, num))); }
+        if (!sData.marks[clsKey][subId]) sData.marks[clsKey][subId] = {};
+        if (!sData.marks[clsKey][subId][roll]) sData.marks[clsKey][subId][roll] = { s1: "", s2: "" };
+        sData.marks[clsKey][subId][roll][term] = val;
+      });
+      saveDB(); renderAdminMatrix(); renderAdminTeachers(); showToast(`Admin edits saved for Session ${db.activeSession}!`, "success");
+    }
+
+    function renderAdminTeachers() {
+      const sData = getCurrentSessionData();
+      document.getElementById("new-t-subjects-grid").innerHTML = Object.keys(sData.classesConfig).map(clsKey => {
+        const cfg = sData.classesConfig[clsKey];
+        return `<div class="bg-slate-50 border rounded-xl p-3 space-y-1.5"><div class="text-xs font-extrabold navy-text border-b pb-1 mb-1">${cfg.name}</div>${cfg.subjects.map(sub => `<label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" class="new-t-assign rounded" value="${clsKey}::${sub.id}" /><span>${escapeHtml(sub.name)}</span></label>`).join("")}</div>`;
+      }).join("");
+      const list = document.getElementById("admin-teachers-list");
+      list.innerHTML = sData.teachers.map(t => `<div class="p-4 rounded-xl border bg-white space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold navy-text text-sm">${escapeHtml(t.name)}</div><div class="text-xs text-slate-500">Password: <code>${escapeHtml(t.password)}</code> • Assigned: ${t.assignments.length}</div></div><div class="flex gap-2"><button type="button" onclick="changeTeacherPassword('${t.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold border">Change Password</button><button type="button" onclick="deleteTeacher('${t.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200">Remove</button></div></div></div>`).join("");
+    }
+
+    function addNewTeacher() {
+      const sData = getCurrentSessionData(), name = document.getElementById("new-t-name").value.trim(), password = document.getElementById("new-t-pass").value.trim();
+      if (!name || !password) { showToast("Enter teacher name and password.", "warning"); return; }
+      const assignments = [...document.querySelectorAll(".new-t-assign:checked")].map(cb => { const [cls, subId] = cb.value.split("::"); return { cls, subId }; });
+      if (!assignments.length) { showToast("Select at least one subject.", "warning"); return; }
+      sData.teachers.push({ id: "t_" + Date.now(), name, password, assignments });
+      saveDB(); document.getElementById("new-t-name").value = ""; document.getElementById("new-t-pass").value = "";
+      renderAdminTeachers(); populateLoginTeachers(); populateTTTeacherSelect(); showToast(`Teacher "${name}" saved!`, "success");
+    }
+
+    function deleteTeacher(id) { const sData = getCurrentSessionData(); sData.teachers = sData.teachers.filter(t => t.id !== id); saveDB(); renderAdminTeachers(); populateLoginTeachers(); populateTTTeacherSelect(); }
+    function changeTeacherPassword(id) { const sData = getCurrentSessionData(), t = sData.teachers.find(x => x.id === id); if (!t) return; const pw = window.prompt(`New password for ${t.name}:`, t.password); if (pw && pw.trim()) { t.password = pw.trim(); saveDB(); renderAdminTeachers(); showToast("Password updated.", "success"); } }
+    function adminJumpToSubject(clsKey) { document.getElementById("admin-class-select").value = clsKey; setAdminMatrixMode("subjects"); switchAdminTab("matrix"); renderAdminMatrix(); }
+
+    function renderAdminSubjects() {
+      const sData = getCurrentSessionData(), clsKey = document.getElementById("subj-class-select").value || "5th", cfg = sData.classesConfig[clsKey];
+      document.getElementById("admin-subjects-list").innerHTML = cfg.subjects.map(sub => `<div class="flex items-center justify-between p-3 rounded-xl border bg-slate-50"><div><div class="text-sm font-bold navy-text">${escapeHtml(sub.name)}</div><div class="text-[11px] text-slate-500">Max Marks: ${sub.max}</div></div><button type="button" onclick="removeClassSubject('${clsKey}','${sub.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200">Remove</button></div>`).join("");
+    }
+
+    function addClassSubject() {
+      const sData = getCurrentSessionData(), clsKey = document.getElementById("subj-class-select").value || "5th", name = document.getElementById("new-subj-name").value.trim(), max = Math.max(10, Math.min(200, Number(document.getElementById("new-subj-max").value) || 50));
+      if (!name) return;
+      const cfg = sData.classesConfig[clsKey];
+      cfg.subjects.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-3), name, max });
+      cfg.maxTotal = cfg.subjects.reduce((a, b) => a + Number(b.max || 0), 0);
+      saveDB(); document.getElementById("new-subj-name").value = ""; populateClassDropdowns(); renderAdminSubjects(); renderAdminTeachers(); renderAdminMatrix(); populateTTAssignSubjects();
+    }
+
+    function removeClassSubject(clsKey, subId) {
+      const sData = getCurrentSessionData(), cfg = sData.classesConfig[clsKey];
+      cfg.subjects = cfg.subjects.filter(s => s.id !== subId);
+      cfg.maxTotal = cfg.subjects.reduce((a, b) => a + Number(b.max || 0), 0);
+      saveDB(); populateClassDropdowns(); renderAdminSubjects(); renderAdminTeachers(); renderAdminMatrix(); populateTTAssignSubjects();
+    }
+
+    function renderAdminSettings() {
+      const rules = getCurrentSessionData().rules;
+      document.getElementById("apanel-settings").innerHTML = `<h3 class="font-bold navy-text text-lg mb-3">Passing %, Weightages &amp; Admin Password (Session ${db.activeSession})</h3><div class="grid grid-cols-1 sm:grid-cols-4 gap-4"><div class="bg-slate-50 p-3.5 rounded-xl border"><label class="block text-xs font-bold uppercase text-slate-600 mb-1">Overall Pass %</label><input id="rule-overall-pass" type="number" value="${rules.overallPassPct}" class="w-full px-3 py-2 rounded-lg border bg-white text-sm font-semibold" /></div><div class="bg-slate-50 p-3.5 rounded-xl border"><label class="block text-xs font-bold uppercase text-slate-600 mb-1">Subject Pass %</label><input id="rule-subject-pass" type="number" value="${rules.subjectPassPct}" class="w-full px-3 py-2 rounded-lg border bg-white text-sm font-semibold" /></div><div class="bg-slate-50 p-3.5 rounded-xl border"><label class="block text-xs font-bold uppercase text-slate-600 mb-1">S1 Weightage %</label><input id="rule-w1" type="number" value="${rules.w1Pct}" class="w-full px-3 py-2 rounded-lg border bg-white text-sm font-semibold" /></div><div class="bg-slate-50 p-3.5 rounded-xl border"><label class="block text-xs font-bold uppercase text-slate-600 mb-1">S2 Weightage %</label><input id="rule-w2" type="number" value="${rules.w2Pct}" class="w-full px-3 py-2 rounded-lg border bg-white text-sm font-semibold" /></div></div><button type="button" onclick="saveRules()" class="mt-4 px-5 py-2.5 rounded-xl navy-bg text-white text-sm font-bold">Save &amp; Recalculate</button><div class="border-t pt-5 mt-6 space-y-3 bg-slate-50 p-4 rounded-xl border"><h4 class="font-bold navy-text text-sm">Change Your Password (Headmaster / Admin)</h4><div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl"><input id="admin-new-pass" type="password" placeholder="New Admin Password" class="px-3 py-2 rounded-lg border bg-white text-sm" /><input id="admin-confirm-pass" type="password" placeholder="Confirm New Password" class="px-3 py-2 rounded-lg border bg-white text-sm" /><button type="button" onclick="changeAdminPassword()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">Change Your Password</button></div></div>`;
+    }
+
+    function saveRules() {
+      const sData = getCurrentSessionData(), overall = Number(document.getElementById("rule-overall-pass").value), subjPass = Number(document.getElementById("rule-subject-pass").value), w1 = Number(document.getElementById("rule-w1").value), w2 = Number(document.getElementById("rule-w2").value);
+      if (Math.round(w1 + w2) !== 100) { showToast("S1 + S2 weightages must equal 100%.", "warning"); return; }
+      sData.rules = { overallPassPct: overall, subjectPassPct: subjPass, w1Pct: w1, w2Pct: w2 };
+      saveDB(); renderAdminMatrix(); renderAdminTeachers(); showToast("Rules saved!", "success");
+    }
+
+    function changeAdminPassword() {
+      const p1 = document.getElementById("admin-new-pass").value.trim(), p2 = document.getElementById("admin-confirm-pass").value.trim();
+      if (!p1 || p1 !== p2) { showToast("Passwords must match and be non-empty.", "error"); return; }
+      ADMIN_PASSWORD = p1; localStorage.setItem("ghs_admin_pw", p1);
+      document.getElementById("admin-new-pass").value = ""; document.getElementById("admin-confirm-pass").value = "";
+      showToast("Admin password updated!", "success");
+    }
+
+    function buildSingleDMCHtml(clsKey, row) {
+      const cfg = getCurrentSessionData().classesConfig[clsKey];
+      return `<div class="dmc-page border-2 border-[#1B365D] rounded-xl p-5 bg-white"><div class="navy-bg text-white text-center py-3 px-4 rounded-lg"><div class="text-base sm:text-lg font-extrabold">GOVERNMENT HIGH SCHOOL NAWAGAI, BUNER</div><div class="text-xs text-blue-200 mt-0.5">DMC — SESSION ${escapeHtml(db.activeSession)} — ${escapeHtml(cfg.name.toUpperCase())}</div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 my-3 text-xs"><div class="border rounded-lg p-2 bg-slate-50"><span class="text-slate-500 block">Roll #</span><span class="font-extrabold navy-text text-sm">${escapeHtml(row.roll)}</span></div><div class="border rounded-lg p-2 bg-slate-50"><span class="text-slate-500 block">Student Name</span><span class="font-extrabold text-sm">${escapeHtml(row.name)}</span></div><div class="border rounded-lg p-2 bg-slate-50"><span class="text-slate-500 block">Father Name</span><span class="font-bold text-sm">${escapeHtml(row.father)}</span></div><div class="border rounded-lg p-2 bg-slate-50"><span class="text-slate-500 block">Session</span><span class="font-bold navy-text text-sm">${escapeHtml(db.activeSession)}</span></div></div><table class="w-full text-xs border-collapse border border-slate-300"><thead class="bg-blue-100/70 text-[#1B365D]"><tr><th class="px-2 py-1.5 border">S.No</th><th class="px-2 py-1.5 border text-left">Subject</th><th class="px-2 py-1.5 border">Total</th><th class="px-2 py-1.5 border">S1</th><th class="px-2 py-1.5 border">S2</th><th class="px-2 py-1.5 border">Obtained</th><th class="px-2 py-1.5 border">Status</th></tr></thead><tbody>${cfg.subjects.map((sub, idx) => { const s = row.subjectMap[sub.id] || { s1: "", s2: "", total: null, status: "-" }; return `<tr><td class="px-2 py-1.5 border text-center">${idx + 1}</td><td class="px-2 py-1.5 border font-semibold">${escapeHtml(sub.name)}</td><td class="px-2 py-1.5 border text-center">${sub.max}</td><td class="px-2 py-1.5 border text-center">${s.s1 === "" ? "-" : escapeHtml(s.s1)}</td><td class="px-2 py-1.5 border text-center">${s.s2 === "" ? "-" : escapeHtml(s.s2)}</td><td class="px-2 py-1.5 border text-center font-bold navy-text">${s.total ?? "-"}</td><td class="px-2 py-1.5 border text-center font-bold">${s.status}</td></tr>`; }).join("")}</tbody></table></div>`;
+    }
+
+    function renderDMCPreview() {
+      const clsKey = document.getElementById("admin-class-select").value || "5th", rows = computeClassResults(clsKey), selRoll = document.getElementById("dmc-student-select").value || "__ALL__", batch = document.getElementById("dmc-batch-select").value || "ALL";
+      let target = selRoll !== "__ALL__" ? rows.filter(r => r.roll === selRoll) : rows;
+      if (selRoll === "__ALL__" && batch !== "ALL") { const [s, e] = batch.split("-").map(Number); target = rows.slice(Math.max(0, s - 1), e); }
+      document.getElementById("dmc-preview-box").innerHTML = target.map(r => buildSingleDMCHtml(clsKey, r)).join("") || `<p class="text-sm text-slate-500">No students in this class/session yet.</p>`;
+    }
+
+    function printSingleDMC() { renderDMCPreview(); document.body.classList.add("print-admin-dmc"); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("print-admin-dmc"), 150); }, 120); }
+    function printAllDMCsPDF() { document.getElementById("dmc-student-select").value = "__ALL__"; printSingleDMC(); }
+
+    function setTimetableMode(mode) {
+      timetableMode = mode;
+      ["class", "teacher", "master"].forEach(m => { document.getElementById("tt-mode-" + m).className = `px-3.5 py-2 rounded-xl text-xs ${m === mode ? "font-bold navy-bg text-white" : "font-semibold bg-slate-100 text-slate-700"}`; });
+      document.getElementById("tt-class-select").classList.toggle("hidden", mode !== "class");
+      document.getElementById("tt-teacher-select").classList.toggle("hidden", mode !== "teacher");
+      renderTimetableView();
+    }
+
+    function populateTTAssignSubjects() { const sData = getCurrentSessionData(), clsKey = document.getElementById("tt-assign-class").value || "6th"; document.getElementById("tt-assign-subject").innerHTML = (sData.classesConfig[clsKey]?.subjects || []).map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join(""); }
+    function populateTTTeacherSelect() { const teachers = getCurrentSessionData().teachers || []; document.getElementById("tt-teacher-select").innerHTML = teachers.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join(""); }
+    function findTeacherForSubject(clsKey, subId) { const match = (getCurrentSessionData().teachers || []).find(t => (t.assignments || []).some(a => a.cls === clsKey && a.subId === subId)); return match ? { teacherId: match.id, teacherName: match.name } : { teacherId: "", teacherName: "Unassigned" }; }
+
+    function assignTimetableSlot() {
+      const sData = getCurrentSessionData(), day = document.getElementById("tt-day").value, period = Number(document.getElementById("tt-period").value), clsKey = document.getElementById("tt-assign-class").value, subId = document.getElementById("tt-assign-subject").value;
+      if (!TIMETABLE_CLASSES.includes(clsKey)) return;
+      const { teacherId, teacherName } = findTeacherForSubject(clsKey, subId);
+      sData.timetable[`${day}|${period}|${clsKey}`] = { day, period, clsKey, subId, teacherId, teacherName };
+      saveDB(); renderTimetableView(); showToast(`Assigned ${sData.classesConfig[clsKey].name} ${day} P${period}.`, "success");
+    }
+
+    function autoGenerateTimetable() {
+      const sData = getCurrentSessionData(); sData.timetable = {};
+      TIMETABLE_CLASSES.forEach(clsKey => { const subs = sData.classesConfig[clsKey].subjects; let idx = 0; DAYS.forEach(day => PERIODS.forEach(period => { if (!subs.length) return; const sub = subs[idx % subs.length]; const { teacherId, teacherName } = findTeacherForSubject(clsKey, sub.id); sData.timetable[`${day}|${period}|${clsKey}`] = { day, period, clsKey, subId: sub.id, teacherId, teacherName }; idx++; })); });
+      saveDB(); renderTimetableView(); showToast(`Timetable auto-filled for 6th–10th (Session ${db.activeSession})!`, "success");
+    }
+
+    function buildClassTimetableCard(clsKey) {
+      const sData = getCurrentSessionData(), cfg = sData.classesConfig[clsKey], slots = getOrderedScheduleSlots();
+      return `<div class="tt-page-break border-2 border-[#1B365D] rounded-xl p-4 bg-white"><div class="navy-bg text-white text-center py-2 px-3 rounded-lg mb-3"><div class="text-sm font-extrabold">GHS NAWAGAI, BUNER — ${escapeHtml(cfg.name.toUpperCase())} TIMETABLE (${escapeHtml(db.activeSession)})</div></div><table class="w-full text-[11px] border-collapse border border-slate-300"><thead class="bg-slate-100"><tr><th class="px-2 py-1.5 border">Time</th>${DAYS.map(d => `<th class="px-2 py-1.5 border">${d}</th>`).join("")}</tr></thead><tbody>${slots.map(slot => slot.type === "break" ? `<tr class="bg-amber-50"><td class="px-2 py-1.5 border font-bold text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-2 py-1.5 border text-center font-bold">BREAK</td></tr>` : slot.type === "event" ? `<tr class="bg-slate-50"><td class="px-2 py-1.5 border font-bold text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-2 py-1.5 border text-center">${escapeHtml(slot.time)}</td></tr>` : `<tr><td class="px-2 py-1.5 border font-bold text-center">${escapeHtml(slot.label)}</td>${DAYS.map(d => { const item = sData.timetable[`${d}|${slot.period}|${clsKey}`]; return `<td class="px-2 py-1.5 border text-center">${item ? escapeHtml(cfg.subjects.find(s => s.id === item.subId)?.name || item.subId) : "-"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+
+    function buildTeacherTimetableCard(teacher) {
+      const sData = getCurrentSessionData(), slots = getOrderedScheduleSlots();
+      return `<div class="border border-slate-400 rounded-lg p-2.5 bg-white"><div class="text-xs font-extrabold navy-text mb-1.5 border-b pb-1">${escapeHtml(teacher.name)} (${escapeHtml(db.activeSession)})</div><table class="w-full text-[9px] border-collapse border border-slate-300"><thead class="bg-slate-100"><tr><th class="px-1 py-1 border">Time</th>${DAYS.map(d => `<th class="px-1 py-1 border">${d.slice(0, 3)}</th>`).join("")}</tr></thead><tbody>${slots.map(slot => slot.type === "break" || slot.type === "event" ? `<tr class="bg-slate-50"><td class="px-1 py-1 border font-bold text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-1 py-1 border text-center">${escapeHtml(slot.time)}</td></tr>` : `<tr><td class="px-1 py-1 border font-bold text-center">P${slot.period}</td>${DAYS.map(d => { const matches = Object.values(sData.timetable).filter(s => s.day === d && s.period === slot.period && s.teacherId === teacher.id && TIMETABLE_CLASSES.includes(s.clsKey)); return `<td class="px-1 py-1 border text-center">${matches.length ? matches.map(m => sData.classesConfig[m.clsKey]?.name).join(",") : "-"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+
+    function renderTimetableView() {
+      const sData = getCurrentSessionData(), thead = document.getElementById("tt-thead"), tbody = document.getElementById("tt-tbody"), slots = getOrderedScheduleSlots(), wrap = document.getElementById("tt-table-wrap"), cardsBox = document.getElementById("tt-print-cards");
+      if (timetableMode === "class") {
+        wrap.classList.remove("hidden"); cardsBox.innerHTML = "";
+        const clsKey = document.getElementById("tt-class-select").value || "6th", cfg = sData.classesConfig[clsKey];
+        thead.innerHTML = `<tr><th class="px-3 py-2 border">Time / Period</th>${DAYS.map(d => `<th class="px-3 py-2 border">${d}</th>`).join("")}</tr>`;
+        tbody.innerHTML = slots.map(slot => slot.type === "break" ? `<tr class="bg-amber-50"><td class="px-3 py-2 border font-extrabold text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-3 py-2 border text-center font-bold">BREAK (${escapeHtml(slot.time)})</td></tr>` : slot.type === "event" ? `<tr class="bg-slate-50"><td class="px-3 py-2 border font-bold text-center">${escapeHtml(slot.label)}</td><td colspan="${DAYS.length}" class="px-3 py-2 border text-center">${escapeHtml(slot.time)}</td></tr>` : `<tr><td class="px-3 py-2 border font-bold text-center bg-slate-50">${escapeHtml(slot.label)}<div class="text-[10px] text-slate-500">${escapeHtml(slot.time)}</div></td>${DAYS.map(d => { const item = sData.timetable[`${d}|${slot.period}|${clsKey}`]; return `<td class="px-2 py-1.5 border text-center">${item ? `<div class="font-bold navy-text">${escapeHtml(cfg.subjects.find(s => s.id === item.subId)?.name || item.subId)}</div><div class="text-[10px] text-slate-500">${escapeHtml(item.teacherName)}</div>` : "-"}</td>`; }).join("")}</tr>`).join("");
+      } else if (timetableMode === "teacher") {
+        wrap.classList.add("hidden");
+        const selId = document.getElementById("tt-teacher-select").value, teachers = selId ? sData.teachers.filter(t => t.id === selId) : sData.teachers, pages = [];
+        for (let i = 0; i < teachers.length; i += 4) pages.push(`<div class="tt-page-break grid grid-cols-1 md:grid-cols-2 gap-3">${teachers.slice(i, i + 4).map(t => buildTeacherTimetableCard(t)).join("")}</div>`);
+        cardsBox.innerHTML = pages.join("");
+      } else {
+        wrap.classList.remove("hidden"); cardsBox.innerHTML = "";
+        thead.innerHTML = `<tr><th class="px-2 py-2 border">Time</th>${TIMETABLE_CLASSES.map(k => `<th class="px-2 py-2 border">${sData.classesConfig[k].name}</th>`).join("")}</tr>`;
+        tbody.innerHTML = slots.map(slot => slot.type === "break" || slot.type === "event" ? `<tr class="bg-slate-50"><td class="px-2 py-1.5 border font-bold text-center">${escapeHtml(slot.label)}</td><td colspan="${TIMETABLE_CLASSES.length}" class="px-2 py-1.5 border text-center">${escapeHtml(slot.time)}</td></tr>` : `<tr><td class="px-2 py-1.5 border font-bold text-center">${escapeHtml(slot.label)}</td>${TIMETABLE_CLASSES.map(clsKey => `<td class="px-2 py-1.5 border text-[10px]">${DAYS.map(d => { const item = sData.timetable[`${d}|${slot.period}|${clsKey}`]; return item ? `${d.slice(0, 2)}: ${sData.classesConfig[clsKey].subjects.find(s => s.id === item.subId)?.name || item.subId}` : null; }).filter(Boolean).join(" | ") || "-"}</td>`).join("")}</tr>`).join("");
+      }
+    }
+
+    function printTimetablePDF() {
+      const cardsBox = document.getElementById("tt-print-cards"), wrap = document.getElementById("tt-table-wrap"), sData = getCurrentSessionData();
+      if (timetableMode === "class") { wrap.classList.add("hidden"); cardsBox.innerHTML = buildClassTimetableCard(document.getElementById("tt-class-select").value || "6th"); }
+      else if (timetableMode === "teacher") { wrap.classList.add("hidden"); const pages = []; for (let i = 0; i < sData.teachers.length; i += 4) pages.push(`<div class="tt-page-break grid grid-cols-1 md:grid-cols-2 gap-3">${sData.teachers.slice(i, i + 4).map(t => buildTeacherTimetableCard(t)).join("")}</div>`); cardsBox.innerHTML = pages.join(""); }
+      document.body.classList.add("print-admin-timetable");
+      setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove("print-admin-timetable"); renderTimetableView(); }, 200); }, 120);
+    }
+
+    function addManualStudent() {
+      const sData = getCurrentSessionData(), clsKey = document.getElementById("import-class-select").value, roll = document.getElementById("manual-roll").valu
